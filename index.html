@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Hostly"/>
+<meta name="theme-color" content="#f7f7f5"/>
+<title>Hostly <!-- BUILD-12 --></title>
+<link rel="manifest" href="manifest.json"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f7f7f5;--bg2:#fff;--bg3:#efefed;--text:#1a1a1a;--muted:#888;--border:#e8e8e6;--border2:#d0d0cc;--ab:#e8475f;--bk:#003580;--di:#3d3d3d;--ot:#7c6f5b;--green:#1a7a4a;--red:#c0392b;--r:14px;--rs:10px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,sans-serif;font-size:15px;overflow:hidden;-webkit-font-smoothing:antialiased}
+#app{display:flex;flex-direction:column;height:100dvh}
+.screen{display:none;flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(68px + var(--sb))}
+.screen.active{display:block}
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px}
+#login-screen.hidden{display:none}
+.l-logo{font-size:32px;font-weight:800;letter-spacing:-1px;margin-bottom:6px}
+.l-sub{font-size:14px;color:var(--muted);margin-bottom:36px}
+.l-form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+.l-inp{background:var(--bg2);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;font-size:16px;padding:13px 16px;width:100%;outline:none}
+.l-inp:focus{border-color:var(--text)}
+.l-btn{background:var(--text);color:#fff;border:none;border-radius:12px;font-family:inherit;font-size:16px;font-weight:700;padding:15px;width:100%;cursor:pointer}
+.l-err{font-size:13px;color:var(--red);text-align:center;min-height:18px}
+.l-spin{display:none;text-align:center;font-size:13px;color:var(--muted);padding:8px}
+.l-toggle{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
+.l-toggle b{color:var(--text);cursor:pointer;font-weight:700}
+/* HEADER */
+.hdr{padding:calc(var(--st) + 14px) 18px 12px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:10px}
+.logo{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.hbtn{background:var(--text);color:#fff;border:none;border-radius:50px;font-size:13px;font-weight:700;padding:8px 16px;cursor:pointer}
+.view-tabs{display:flex;gap:2px;background:var(--bg3);border-radius:8px;padding:2px}
+.vtab{padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--muted);border-radius:6px;transition:all .18s}
+.vtab.active{background:#fff;color:var(--text)}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#ccc;flex-shrink:0}
+.sync-dot.ok{background:var(--green)}
+.sync-dot.syncing{background:#f0a500;animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* NAV */
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);display:flex;padding-bottom:var(--sb);z-index:100}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0;border:none;background:none;cursor:pointer;color:var(--muted);font-size:10px;font-weight:500}
+.nb.active{color:var(--text)}.ni{font-size:19px;line-height:1}
+/* DASHBOARD */
+.hero{margin:16px 16px 0;background:var(--text);border-radius:20px;padding:22px;color:#fff;position:relative;overflow:hidden}
+.hero-period{position:absolute;top:18px;right:18px;display:flex;gap:3px}
+.pb{background:rgba(255,255,255,.12);border:none;color:rgba(255,255,255,.6);font-size:12px;font-weight:600;padding:4px 10px;border-radius:50px;cursor:pointer}
+.pb.active{background:rgba(255,255,255,.25);color:#fff}
+.hero-lbl{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;opacity:.5;margin-bottom:4px}
+.hero-amt{font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1.1;word-break:break-word}
+.hero-sub{font-size:13px;opacity:.5;margin-top:5px}
+.srow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 16px 0}
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+.sl{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.sv{font-size:22px;font-weight:800;margin-top:4px}
+.sec-title{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:22px 16px 10px}
+.rlist{padding:0 16px;display:flex;flex-direction:column;gap:8px}
+.rc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px;cursor:pointer}
+.rg{font-size:15px;font-weight:700}.ra,.rd{font-size:12px;color:var(--muted);margin-top:2px}
+.rp{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;margin-top:5px;color:#fff}
+.rv{font-size:15px;font-weight:800;text-align:right}.rn{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+.apt-scroll{display:flex;gap:10px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+.apt-scroll::-webkit-scrollbar{display:none}
+.aptc{flex-shrink:0;width:130px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+.aptc.top{background:var(--text);border-color:var(--text)}
+.aptc.top *{color:#fff!important}
+.aptc.top .avbar-bg{background:rgba(255,255,255,.2)!important}
+.aptc.top .avbar-fill{background:rgba(255,255,255,.8)!important}
+.avn{font-size:11px;font-weight:700;color:var(--muted)}.ava{font-size:15px;font-weight:800;margin-top:6px;word-break:break-word}.avo{font-size:11px;color:var(--muted);margin-top:2px}
+.avbar-bg{height:3px;background:var(--bg3);border-radius:2px;margin-top:8px}
+.avbar-fill{height:100%;border-radius:2px;background:var(--text)}
+/* CALENDAR */
+.month-view{padding:0 16px;display:none}.month-view.show{display:block}
+.month-nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
+.month-lbl{font-size:17px;font-weight:700}
+.mnb{background:var(--bg3);border:none;border-radius:50%;width:32px;height:32px;font-size:17px;cursor:pointer;color:var(--text);display:flex;align-items:center;justify-content:center}
+.dlabels{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:2px}
+.dlabel{text-align:center;font-size:11px;font-weight:600;color:#bbb;padding:3px 0}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cc{position:relative;height:50px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.dn{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;z-index:3;position:relative}
+.cc.today .dn{background:var(--text);color:#fff}.cc.om .dn{color:#ccc}
+.rbar{position:absolute;top:50%;transform:translateY(-50%);height:26px;z-index:1;display:flex;align-items:center}
+.rbar.rs{left:50%;right:0;border-radius:13px 0 0 13px}.rbar.rm{left:0;right:0;border-radius:0}
+.rbar.re{left:0;right:50%;border-radius:0 13px 13px 0}.rbar.rse{left:8%;right:8%;border-radius:13px}
+.rlbl{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;padding:0 7px;position:absolute;left:0;right:0;color:#fff}
+.month-res{padding:0 16px;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.mri{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.mri-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}.mri-g{font-size:14px;font-weight:700}
+.mri-d{font-size:12px;color:var(--muted);margin-top:1px}.mri-a{font-size:14px;font-weight:800;margin-left:auto;flex-shrink:0}
+/* TIMELINE */
+.tl-view{display:none;overflow-x:auto;scrollbar-width:thin;padding:14px 0 8px}
+.tl-view::-webkit-scrollbar{height:4px}.tl-view::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.tl-view.show{display:block}.tl-inner{min-width:max-content;padding:0 16px}
+.tl-hrow{display:flex;margin-left:88px;margin-bottom:6px}
+.tl-dc{width:40px;flex-shrink:0;text-align:center;font-size:10px;color:#bbb;font-weight:500;line-height:1.4}
+.tl-dc.today{color:var(--text);font-weight:700}.tl-row{display:flex;align-items:center;margin-bottom:5px}
+.tl-lbl{width:88px;flex-shrink:0;font-size:11px;font-weight:600;color:var(--muted);padding-right:10px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+.tl-track{display:flex;position:relative;height:36px;align-items:center}
+.tl-cell{width:40px;height:36px;flex-shrink:0;border-right:1px solid var(--border);position:relative}
+.tl-cell.today-col::after{content:'';position:absolute;top:0;bottom:0;left:50%;width:1.5px;background:var(--text);opacity:.12}
+.tl-cell.we{background:#fafaf8}
+.tl-bar{position:absolute;top:4px;bottom:4px;border-radius:7px;display:flex;align-items:center;overflow:hidden;cursor:pointer;z-index:2}
+.tl-blbl{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 9px;color:#fff}
+/* BOOKINGS */
+.filt-row{display:flex;gap:6px;padding:14px 16px 0;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.filt-row::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:6px 14px;border-radius:50px;font-size:12px;font-weight:600;border:1.5px solid var(--border);background:none;color:var(--muted);cursor:pointer}
+.chip.active{background:var(--text);border-color:var(--text);color:#fff}
+/* APARTMENTS */
+.apt-list{padding:0 16px;display:flex;flex-direction:column;gap:8px}
+.apc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.apico{width:42px;height:42px;border-radius:12px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.apn{font-size:15px;font-weight:700}.apm{font-size:12px;color:var(--muted);margin-top:2px}
+.ap-arr{color:var(--muted);margin-left:auto;font-size:18px}
+.add-apt-btn{margin:10px 16px 0;padding:15px;border-radius:var(--r);border:1.5px dashed var(--border2);background:none;color:var(--muted);font-size:14px;font-weight:600;width:calc(100% - 32px);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+/* SETTINGS */
+.bk-hero{margin:16px 16px 0;background:var(--text);border-radius:20px;padding:20px;color:#fff;display:flex;gap:14px;align-items:center}
+.bk-ico{font-size:30px;flex-shrink:0}.bk-t{font-size:15px;font-weight:700}.bk-s{font-size:12px;opacity:.5;margin-top:3px;line-height:1.5}
+.bk-sec{margin:14px 16px 0;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.bk-stit{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);padding:12px 14px 6px}
+.bk-row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--border);cursor:pointer}
+.bk-row:active{background:var(--bg3)}
+.bk-ricon{width:38px;height:38px;border-radius:10px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;color:var(--text)}
+.bk-rlbl{font-size:14px;font-weight:700}.bk-rsub{font-size:12px;color:var(--muted);margin-top:1px}.bk-rarr{color:var(--muted);margin-left:auto;font-size:18px}
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:flex-end;backdrop-filter:blur(2px)}
+.mo.open{display:flex}
+.mdl{background:var(--bg2);border-radius:22px 22px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:0 0 calc(16px + var(--sb));animation:su .28s cubic-bezier(.32,.72,0,1)}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mh{width:36px;height:4px;background:var(--bg3);border-radius:2px;margin:10px auto 18px}
+.mt{font-size:19px;font-weight:800;padding:0 18px 16px;border-bottom:1px solid var(--border)}
+.form{padding:18px;display:flex;flex-direction:column;gap:14px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
+.fi,.fs{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:16px;padding:11px 13px;width:100%;outline:none;-webkit-appearance:none}
+.fi:focus,.fs:focus{border-color:var(--text)}.fr2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nights-row{display:flex;align-items:center;gap:12px}
+.ni-btn{background:var(--bg3);border:none;border-radius:50%;width:34px;height:34px;font-size:20px;cursor:pointer;flex-shrink:0;color:var(--text);font-family:inherit}
+.ni-num{font-size:20px;font-weight:800;min-width:30px;text-align:center}.ni-hint{font-size:12px;color:var(--muted)}
+.fsub{background:var(--text);color:#fff;border:none;border-radius:12px;font-family:inherit;font-size:16px;font-weight:700;padding:15px;width:100%;cursor:pointer;margin-top:4px}
+.fdel{background:#fff5f5;color:var(--red);border:1.5px solid #ffd6d6;border-radius:12px;font-family:inherit;font-size:14px;font-weight:700;padding:13px;width:100%;cursor:pointer}
+.fcan{background:none;border:none;color:var(--muted);font-family:inherit;font-size:14px;padding:11px;cursor:pointer;width:100%}
+.empty{text-align:center;padding:52px 32px}.empty-ico{font-size:44px;margin-bottom:14px}
+.empty-t{font-size:17px;font-weight:700;margin-bottom:6px}.empty-s{font-size:14px;color:var(--muted);line-height:1.6}
+.toast{position:fixed;bottom:calc(78px + var(--sb));left:50%;transform:translateX(-50%) translateY(16px);background:var(--text);color:#fff;border-radius:50px;padding:10px 20px;font-size:13px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:all .25s;z-index:400}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.nr{text-align:center;padding:24px;color:var(--muted);font-size:14px}
+.pc-ab{background:var(--ab)}.pc-bk{background:var(--bk)}.pc-di{background:var(--di)}.pc-ot{background:var(--ot)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="l-logo">hostly</div>
+  <div class="l-sub" id="l-sub">Sign in to your account</div>
+  <div class="l-form">
+    <input class="l-inp" type="email" id="l-email" placeholder="Email" autocomplete="email" autocapitalize="none"/>
+    <input class="l-inp" type="password" id="l-pass" placeholder="Password"/>
+    <input class="l-inp" type="password" id="l-pass2" placeholder="Confirm password" style="display:none"/>
+    <div class="l-err" id="l-err"></div>
+    <button class="l-btn" id="l-btn">Sign In</button>
+    <div class="l-spin" id="l-spin">Please wait…</div>
+    <div class="l-toggle">No account? <b id="l-toggle-btn">Create one</b></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;flex-direction:column;height:100dvh">
+  <div class="hdr">
+    <div class="logo">hostly</div>
+    <div class="hdr-right">
+      <div class="view-tabs" id="cal-view-tabs" style="display:none">
+        <button class="vtab active" id="vt-month" onclick="setCalView('month',this)">Month</button>
+        <button class="vtab" id="vt-tl" onclick="setCalView('timeline',this)">Timeline</button>
+      </div>
+      <div class="sync-dot" id="sync-dot"></div>
+      <button class="hbtn" id="hbtn" onclick="openAddRes()">+ Add</button>
+    </div>
+  </div>
+  <div class="screen active" id="screen-dash">
+    <div class="hero">
+      <div class="hero-period">
+        <button class="pb active" onclick="setPeriod('month',this)">Mo</button>
+        <button class="pb" onclick="setPeriod('year',this)">Yr</button>
+      </div>
+      <div class="hero-lbl">Total Revenue</div>
+      <div class="hero-amt" id="hero-amt">—</div>
+      <div class="hero-sub" id="hero-sub"></div>
+    </div>
+    <div class="srow">
+      <div class="sc"><div class="sl">Reservations</div><div class="sv" id="stat-cnt">0</div></div>
+      <div class="sc"><div class="sl">Occupancy</div><div class="sv" id="stat-occ">0%</div></div>
+    </div>
+    <div class="sec-title">By Apartment</div><div class="apt-scroll" id="apt-rev"></div>
+    <div class="sec-title">Recent</div><div class="rlist" id="recent-list"></div>
+    <div style="height:16px"></div>
+  </div>
+  <div class="screen" id="screen-cal">
+    <div style="height:10px"></div>
+    <div class="month-view show" id="month-view">
+      <div class="month-nav">
+        <button class="mnb" id="cprev">‹</button>
+        <div class="month-lbl" id="month-lbl"></div>
+        <button class="mnb" id="cnext">›</button>
+      </div>
+      <div class="dlabels"><div class="dlabel">Su</div><div class="dlabel">Mo</div><div class="dlabel">Tu</div><div class="dlabel">We</div><div class="dlabel">Th</div><div class="dlabel">Fr</div><div class="dlabel">Sa</div></div>
+      <div class="cgrid" id="cgrid"></div>
+      <div class="sec-title" style="margin-top:16px">This month</div>
+      <div class="month-res" id="month-res"></div>
+    </div>
+    <div class="tl-view" id="tl-view"><div class="tl-inner" id="tl-inner"></div></div>
+    <div style="height:16px"></div>
+  </div>
+  <div class="screen" id="screen-res">
+    <div class="filt-row" id="res-filt"></div>
+    <div style="height:12px"></div>
+    <div class="rlist" id="all-res"></div>
+    <div style="height:16px"></div>
+  </div>
+  <div class="screen" id="screen-apts">
+    <div style="height:14px"></div>
+    <div class="apt-list" id="apt-list"></div>
+    <button class="add-apt-btn" onclick="openAddApt()">＋ Add apartment</button>
+    <div style="height:16px"></div>
+  </div>
+  <div class="screen" id="screen-bk">
+    <div class="bk-hero"><div class="bk-ico">☁</div><div><div class="bk-t">Cloud sync is ON</div><div class="bk-s">Data syncs automatically across all devices.</div></div></div>
+    <div class="bk-sec">
+      <div class="bk-stit">Reports</div>
+      <div class="bk-row" onclick="openReportModal()"><div class="bk-ricon">📄</div><div><div class="bk-rlbl">Monthly Report</div><div class="bk-rsub">PDF per apartment</div></div><div class="bk-rarr">›</div></div>
+    </div>
+    <div class="bk-sec">
+      <div class="bk-stit">Account</div>
+      <div class="bk-row"><div class="bk-ricon">✉</div><div><div class="bk-rlbl">Signed in as</div><div class="bk-rsub" id="user-email">—</div></div></div>
+      <div class="bk-row" onclick="doSignOut()"><div class="bk-ricon" style="color:var(--red)">→</div><div><div class="bk-rlbl" style="color:var(--red)">Sign Out</div></div><div class="bk-rarr">›</div></div>
+    </div>
+    <div class="bk-sec">
+      <div class="bk-stit">Data</div>
+      <div class="bk-row" onclick="showToast(DB.reservations.length+' reservations · '+DB.apartments.length+' apartments')"><div class="bk-ricon">≡</div><div><div class="bk-rlbl">Summary</div><div class="bk-rsub" id="bk-sum">—</div></div><div class="bk-rarr">›</div></div>
+      <div class="bk-row" onclick="doClear()"><div class="bk-ricon" style="color:var(--red)">✕</div><div><div class="bk-rlbl" style="color:var(--red)">Clear all data</div></div><div class="bk-rarr">›</div></div>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+  <nav class="nav">
+    <button class="nb active" onclick="go('dash',this)"><span class="ni">⊞</span>Dashboard</button>
+    <button class="nb" onclick="go('cal',this)"><span class="ni">◫</span>Calendar</button>
+    <button class="nb" onclick="go('res',this)"><span class="ni">≡</span>Bookings</button>
+    <button class="nb" onclick="go('apts',this)"><span class="ni">⌂</span>Apartments</button>
+    <button class="nb" onclick="go('bk',this)"><span class="ni">⚙</span>Settings</button>
+  </nav>
+</div>
+
+<!-- RESERVATION MODAL -->
+<div class="mo" id="m-res">
+  <div class="mdl"><div class="mh"></div><div class="mt" id="m-res-t">New Reservation</div>
+    <div class="form">
+      <input type="hidden" id="re-id"/>
+      <div class="fg"><label class="fl">Guest Name</label><input class="fi" type="text" id="f-guest" placeholder="e.g. Ahmed Benali" autocomplete="off"/></div>
+      <div class="fg"><label class="fl">Apartment</label><select class="fs" id="f-apt"></select></div>
+      <div class="fr2">
+        <div class="fg"><label class="fl">Check-in</label><input class="fi" type="date" id="f-ci"/></div>
+        <div class="fg"><label class="fl">Check-out</label><input class="fi" type="date" id="f-co"/></div>
+      </div>
+      <div class="fg"><label class="fl">Nights</label>
+        <div class="nights-row">
+          <button type="button" class="ni-btn" id="nm">−</button>
+          <div class="ni-num" id="nn">1</div>
+          <button type="button" class="ni-btn" id="np">+</button>
+          <span class="ni-hint">updates check-out</span>
+        </div>
+      </div>
+      <div class="fr2">
+        <div class="fg"><label class="fl">Revenue</label><input class="fi" type="number" id="f-amt" placeholder="0" inputmode="decimal"/></div>
+        <div class="fg"><label class="fl">Currency</label><select class="fs" id="f-cur"><option>MAD</option><option>EUR</option><option>USD</option><option>GBP</option><option>AED</option></select></div>
+      </div>
+      <div class="fg"><label class="fl">Platform</label><select class="fs" id="f-plat"><option>Airbnb</option><option>Booking.com</option><option>Direct</option><option>Other</option></select></div>
+      <div class="fg"><label class="fl">Notes (optional)</label><input class="fi" type="text" id="f-notes" placeholder="e.g. early check-in"/></div>
+      <button class="fsub" onclick="saveRes()">Save Reservation</button>
+      <button class="fdel" id="del-res-btn" style="display:none" onclick="delRes()">Delete Reservation</button>
+      <button class="fcan" onclick="closeModal('m-res')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- APARTMENT MODAL -->
+<div class="mo" id="m-apt">
+  <div class="mdl"><div class="mh"></div><div class="mt" id="m-apt-t">New Apartment</div>
+    <div class="form">
+      <input type="hidden" id="ae-id"/>
+      <div class="fg"><label class="fl">Name</label><input class="fi" type="text" id="f-aname" placeholder="e.g. Apt 3B · Gauthier"/></div>
+      <div class="fg"><label class="fl">Emoji Icon</label><input class="fi" type="text" id="f-aico" placeholder="🏠" maxlength="2"/></div>
+      <div class="fr2">
+        <div class="fg"><label class="fl">Nightly Rate</label><input class="fi" type="number" id="f-arate" placeholder="500" inputmode="decimal"/></div>
+        <div class="fg"><label class="fl">Currency</label><select class="fs" id="f-acur"><option>MAD</option><option>EUR</option><option>USD</option><option>GBP</option><option>AED</option></select></div>
+      </div>
+      <button class="fsub" onclick="saveApt()">Save Apartment</button>
+      <button class="fdel" id="del-apt-btn" style="display:none" onclick="delApt()">Remove Apartment</button>
+      <button class="fcan" onclick="closeModal('m-apt')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="mo" id="m-report">
+  <div class="mdl"><div class="mh"></div><div class="mt">Monthly Report</div>
+    <div class="form">
+      <div class="fg"><label class="fl">Apartment</label><select class="fs" id="rpt-apt"></select></div>
+      <div class="fr2">
+        <div class="fg"><label class="fl">Month</label>
+          <select class="fs" id="rpt-month">
+            <option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Year</label><input class="fi" type="number" id="rpt-year" value="2026" min="2020" max="2040"/></div>
+      </div>
+      <button class="fsub" onclick="generateReport()">Generate PDF</button>
+      <button class="fcan" onclick="closeModal('m-report')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast-el"></div>
+
+<!-- Firebase v8 -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<script>
+// ── STATE ──
+var DB = { apartments: [], reservations: [] };
+var period = 'month', calD = new Date(), resF = 'all', curCalView = 'month';
+var editResId = null, editAptId = null, nightsCount = 1;
+var authMode = 'signin';
+var curScreen = 'dash';
+var fbAuth, fbDB, fbUID = null, fbUnsub = null;
+
+function G(id){ return document.getElementById(id); }
+function showToast(msg){ var t=G('toast-el'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); }, 2600); }
+function setSyncDot(s){ var d=G('sync-dot'); if(!d)return; d.className='sync-dot'+(s==='ok'?' ok':s==='syncing'?' syncing':''); }
+function openModal(id){ G(id).classList.add('open'); }
+function closeModal(id){ G(id).classList.remove('open'); }
+
+// ── FIREBASE INIT ──
+var firebaseConfig = {
+  apiKey: "AIzaSyA45LZvXbQiMM35t_FR_vnvLN3yWjroTDE",
+  authDomain: "hostly-app-919ad.firebaseapp.com",
+  projectId: "hostly-app-919ad",
+  storageBucket: "hostly-app-919ad.firebasestorage.app",
+  messagingSenderId: "967125166974",
+  appId: "1:967125166974:web:ec659628facb1071a5612f",
+  databaseURL: "https://hostly-3354b-default-rtdb.firebaseio.com"
+};
+firebase.initializeApp(firebaseConfig);
+fbAuth = firebase.auth();
+fbDB   = firebase.database();
+
+// ── AUTH ──
+G('l-btn').addEventListener('click', function(){
+  var email = G('l-email').value.trim();
+  var pass  = G('l-pass').value;
+  var pass2 = G('l-pass2').value;
+  var err   = G('l-err');
+  err.textContent = '';
+  if(!email||!pass){ err.textContent='Enter email and password'; return; }
+  if(authMode==='signup' && pass!==pass2){ err.textContent='Passwords do not match'; return; }
+  if(authMode==='signup' && pass.length<6){ err.textContent='Password must be at least 6 characters'; return; }
+  G('l-btn').style.display='none'; G('l-spin').style.display='block';
+  var p = authMode==='signup'
+    ? fbAuth.createUserWithEmailAndPassword(email, pass)
+    : fbAuth.signInWithEmailAndPassword(email, pass);
+  p.catch(function(e){
+    G('l-btn').style.display='block'; G('l-spin').style.display='none';
+    var msgs={'auth/user-not-found':'No account with this email.','auth/wrong-password':'Wrong password.','auth/invalid-credential':'Wrong email or password.','auth/email-already-in-use':'Email already registered.','auth/invalid-email':'Invalid email.','auth/weak-password':'Password needs 6+ characters.'};
+    err.textContent = msgs[e.code]||e.message;
+  });
+});
+
+G('l-toggle-btn').addEventListener('click', function(){
+  authMode = authMode==='signin'?'signup':'signin';
+  var s = authMode==='signup';
+  G('l-sub').textContent       = s?'Create your account':'Sign in to your account';
+  G('l-btn').textContent       = s?'Create Account':'Sign In';
+  G('l-toggle-btn').textContent = s?'Sign in instead':'Create one';
+  G('l-pass2').style.display   = s?'block':'none';
+  G('l-err').textContent       = '';
+  G('l-btn').style.display     = 'block';
+  G('l-spin').style.display    = 'none';
+});
+
+fbAuth.onAuthStateChanged(function(user){
+  if(user){
+    fbUID = user.uid;
+    var el = G('user-email'); if(el) el.textContent = user.email;
+    G('login-screen').classList.add('hidden');
+    G('app').style.display = 'flex';
+    if(fbUnsub) fbUnsub();
+    setSyncDot('syncing');
+    var ref = fbDB.ref('users/' + user.uid);
+    fbUnsub = ref.on('value', function(snap){
+      var d = snap.val();
+      if(d){
+        DB.apartments   = d.apartments   || [];
+        DB.reservations = d.reservations || [];
+      } else {
+        DB.apartments   = [];
+        DB.reservations = [];
+      }
+      setSyncDot('ok');
+      rdash();
+      rapts();
+      if(curScreen==='cal'){ rcal(); rtl(); }
+      if(curScreen==='res') rres();
+      if(curScreen==='bk')  updBK();
+    }, function(e){
+      setSyncDot('err');
+      showToast('Sync error: '+e.code);
+      console.error('RTDB error:', e);
+    });
+  } else {
+    if(fbUnsub){ fbDB.ref('users/'+fbUID).off('value',fbUnsub); fbUnsub=null; }
+    fbUID = null;
+    G('login-screen').classList.remove('hidden');
+    G('app').style.display = 'none';
+  }
+});
+
+function doSignOut(){ fbAuth.signOut(); }
+
+function saveToFirebase(){
+  if(!fbUID){ showToast('Not signed in'); return; }
+  setSyncDot('syncing');
+  fbDB.ref('users/' + fbUID).set({
+    apartments: DB.apartments,
+    reservations: DB.reservations,
+    updatedAt: Date.now()
+  }).then(function(){
+    setSyncDot('ok');
+    console.log('Saved to RTDB OK');
+  }).catch(function(e){
+    setSyncDot('err');
+    showToast('Save error: '+e.message);
+    console.error('RTDB save error:', e);
+  });
+}
+
+// ── HELPERS ──
+function uid(){ return Math.random().toString(36).substr(2,9); }
+function fmtAmt(n,c){ return Math.round(n).toLocaleString('fr-MA')+'\u00a0'+c; }
+function fmtDate(s){ if(!s)return''; return parseD(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }
+function dstr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function parseD(s){ var p=s.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function diffDays(a,b){ return Math.round((parseD(b)-parseD(a))/86400000); }
+function addDays(s,n){ var d=parseD(s); d.setDate(d.getDate()+n); return dstr(d); }
+function platColor(p){ return p==='Airbnb'?'var(--ab)':p==='Booking.com'?'var(--bk)':p==='Direct'?'var(--di)':'var(--ot)'; }
+function platClass(p){ return p==='Airbnb'?'pc-ab':p==='Booking.com'?'pc-bk':p==='Direct'?'pc-di':'pc-ot'; }
+
+// ── MODAL CLOSE ON BACKDROP ──
+['m-res','m-apt','m-report'].forEach(function(id){
+  G(id).addEventListener('click', function(e){ if(e.target===G(id)) closeModal(id); });
+});
+
+// ── NIGHTS SYNC ──
+G('f-ci').addEventListener('change', function(){
+  var ci=G('f-ci').value, co=G('f-co').value;
+  if(ci&&co&&co>ci){ nightsCount=diffDays(ci,co); G('nn').textContent=nightsCount; }
+});
+G('f-co').addEventListener('change', function(){
+  var ci=G('f-ci').value, co=G('f-co').value;
+  if(ci&&co&&co>ci){ nightsCount=diffDays(ci,co); G('nn').textContent=nightsCount; }
+});
+G('nm').addEventListener('click', function(){ nightsCount=Math.max(1,nightsCount-1); G('nn').textContent=nightsCount; var ci=G('f-ci').value; if(ci) G('f-co').value=addDays(ci,nightsCount); });
+G('np').addEventListener('click', function(){ nightsCount++; G('nn').textContent=nightsCount; var ci=G('f-ci').value; if(ci) G('f-co').value=addDays(ci,nightsCount); });
+
+// ── NAV ──
+function go(id, btn){
+  curScreen = id;
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.querySelectorAll('.nb').forEach(function(b){ b.classList.remove('active'); });
+  G('screen-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  G('cal-view-tabs').style.display = id==='cal'?'flex':'none';
+  G('hbtn').textContent = id==='apts'?'+ Apt':'+ Add';
+  G('hbtn').onclick = id==='apts'?openAddApt:openAddRes;
+  if(id==='dash') rdash();
+  if(id==='cal'){ if(curCalView==='month') rcal(); else rtl(); }
+  if(id==='res')  rres();
+  if(id==='apts') rapts();
+  if(id==='bk')   updBK();
+}
+function setCalView(v, btn){
+  curCalView=v;
+  document.querySelectorAll('.vtab').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  G('month-view').classList.toggle('show', v==='month');
+  G('tl-view').classList.toggle('show', v==='timeline');
+  if(v==='timeline') rtl(); else rcal();
+}
+
+// ── RESERVATION FORM ──
+function openAddRes(prefillCI){
+  editResId=null; G('m-res-t').textContent='New Reservation';
+  ['re-id','f-guest','f-ci','f-co','f-amt','f-notes'].forEach(function(i){ G(i).value=''; });
+  G('f-cur').value='MAD'; G('f-plat').value='Airbnb';
+  nightsCount=1; G('nn').textContent=1;
+  G('del-res-btn').style.display='none';
+  fillAptSel();
+  if(prefillCI&&typeof prefillCI==='string'){ G('f-ci').value=prefillCI; G('f-co').value=addDays(prefillCI,1); }
+  openModal('m-res');
+}
+function openEditRes(id){
+  var r=DB.reservations.find(function(x){ return x.id===id; }); if(!r)return;
+  editResId=id; G('m-res-t').textContent='Edit Reservation';
+  G('re-id').value=id; G('f-guest').value=r.guest; G('f-ci').value=r.checkin; G('f-co').value=r.checkout;
+  G('f-amt').value=r.amount; G('f-cur').value=r.currency||'MAD'; G('f-plat').value=r.platform; G('f-notes').value=r.notes||'';
+  nightsCount=r.nights||diffDays(r.checkin,r.checkout); G('nn').textContent=nightsCount;
+  G('del-res-btn').style.display='block'; fillAptSel(r.aptId); openModal('m-res');
+}
+function fillAptSel(sel){
+  var el=G('f-apt'); el.innerHTML='';
+  if(!DB.apartments.length){ el.innerHTML='<option value="">Add an apartment first</option>'; return; }
+  DB.apartments.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=(a.icon||'🏠')+' '+a.name; if(sel&&a.id===sel) o.selected=true; el.appendChild(o); });
+}
+function saveRes(){
+  var guest=G('f-guest').value.trim(), aptId=G('f-apt').value;
+  var ci=G('f-ci').value, co=G('f-co').value;
+  var amount=parseFloat(G('f-amt').value)||0;
+  var currency=G('f-cur').value, platform=G('f-plat').value, notes=G('f-notes').value.trim();
+  if(!guest||!aptId||!ci||!co){ showToast('Fill all required fields'); return; }
+  if(ci>=co){ showToast('Check-out must be after check-in'); return; }
+  var nights=diffDays(ci,co);
+  var apt=DB.apartments.find(function(a){ return a.id===aptId; });
+  if(editResId){
+    var i=DB.reservations.findIndex(function(r){ return r.id===editResId; });
+    DB.reservations[i]=Object.assign({},DB.reservations[i],{guest:guest,aptId:aptId,aptName:apt?apt.name:'',checkin:ci,checkout:co,amount:amount,currency:currency,platform:platform,notes:notes,nights:nights});
+  } else {
+    DB.reservations.push({id:uid(),guest:guest,aptId:aptId,aptName:apt?apt.name:'',checkin:ci,checkout:co,amount:amount,currency:currency,platform:platform,notes:notes,nights:nights,createdAt:Date.now()});
+  }
+  saveToFirebase(); closeModal('m-res'); showToast(editResId?'Updated ✓':'Saved ✓');
+  rdash(); rcal(); rtl(); rres();
+}
+function delRes(){
+  if(!editResId)return;
+  if(!confirm('Delete this reservation?'))return;
+  DB.reservations=DB.reservations.filter(function(r){ return r.id!==editResId; });
+  saveToFirebase(); closeModal('m-res'); showToast('Deleted'); rdash(); rcal(); rtl(); rres();
+}
+
+// ── APARTMENT FORM ──
+function openAddApt(){
+  editAptId=null; G('m-apt-t').textContent='New Apartment';
+  ['ae-id','f-aname','f-aico','f-arate'].forEach(function(i){ G(i).value=''; });
+  G('f-acur').value='MAD'; G('del-apt-btn').style.display='none'; openModal('m-apt');
+}
+function openEditApt(id){
+  var a=DB.apartments.find(function(x){ return x.id===id; }); if(!a)return;
+  editAptId=id; G('m-apt-t').textContent='Edit Apartment';
+  G('ae-id').value=id; G('f-aname').value=a.name; G('f-aico').value=a.icon||'';
+  G('f-arate').value=a.rate||''; G('f-acur').value=a.currency||'MAD';
+  G('del-apt-btn').style.display='block'; openModal('m-apt');
+}
+function saveApt(){
+  var name=G('f-aname').value.trim(), icon=G('f-aico').value.trim()||'🏠';
+  var rate=parseFloat(G('f-arate').value)||0, currency=G('f-acur').value;
+  if(!name){ showToast('Enter a name'); return; }
+  if(editAptId){
+    var i=DB.apartments.findIndex(function(a){ return a.id===editAptId; });
+    DB.apartments[i]=Object.assign({},DB.apartments[i],{name:name,icon:icon,rate:rate,currency:currency});
+    DB.reservations.forEach(function(r){ if(r.aptId===editAptId) r.aptName=name; });
+  } else {
+    DB.apartments.push({id:uid(),name:name,icon:icon,rate:rate,currency:currency});
+  }
+  saveToFirebase(); closeModal('m-apt'); showToast(editAptId?'Updated ✓':'Added ✓'); rapts(); rdash();
+}
+function delApt(){
+  if(!editAptId)return;
+  if(DB.reservations.some(function(r){ return r.aptId===editAptId; })){ showToast('Remove reservations first'); return; }
+  if(!confirm('Remove this apartment?'))return;
+  DB.apartments=DB.apartments.filter(function(a){ return a.id!==editAptId; });
+  saveToFirebase(); closeModal('m-apt'); showToast('Removed'); rapts(); rdash();
+}
+
+// ── DASHBOARD ──
+function rdash(){
+  var now=new Date(), ism=period==='month';
+  var fil=DB.reservations.filter(function(r){ var d=new Date(r.checkin); return ism?(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()):d.getFullYear()===now.getFullYear(); });
+  var rc={}; fil.forEach(function(r){ var c=r.currency||'MAD'; rc[c]=(rc[c]||0)+r.amount; });
+  G('hero-amt').textContent=Object.entries(rc).map(function(e){ return fmtAmt(e[1],e[0]); }).join(' + ')||'0 MAD';
+  G('hero-sub').textContent=ism?now.toLocaleString('default',{month:'long',year:'numeric'})+' · '+fil.length+' reservations':'Year '+now.getFullYear()+' · '+fil.length+' reservations';
+  G('stat-cnt').textContent=fil.length;
+  var tn=fil.reduce(function(s,r){ return s+(r.nights||0); },0);
+  var dp=ism?new Date(now.getFullYear(),now.getMonth()+1,0).getDate():365;
+  G('stat-occ').textContent=Math.min(100,Math.round(tn/((DB.apartments.length||1)*dp)*100))+'%';
+  var ar=DB.apartments.map(function(a){
+    var ar2=fil.filter(function(r){ return r.aptId===a.id; });
+    var rm={}; ar2.forEach(function(r){ var c=r.currency||'MAD'; rm[c]=(rm[c]||0)+r.amount; });
+    var total=Object.values(rm).reduce(function(s,v){ return s+v; },0);
+    var occ=Math.min(100,Math.round(ar2.reduce(function(s,r){ return s+(r.nights||0); },0)/dp*100));
+    return {a:a,rm:rm,occ:occ,total:total};
+  }).sort(function(x,y){ return y.total-x.total; });
+  var mx=Math.max.apply(null,ar.map(function(x){ return x.total; }).concat([1]));
+  G('apt-rev').innerHTML=ar.length?ar.map(function(x,i){
+    return '<div class="aptc '+(i===0&&x.total>0?'top':'')+'"><div class="avn">'+(x.a.icon||'🏠')+' '+x.a.name+'</div><div class="ava">'+( Object.entries(x.rm).map(function(e){ return fmtAmt(e[1],e[0]); }).join('<br>')||'—')+'</div><div class="avo">'+x.occ+'% occ.</div><div class="avbar-bg"><div class="avbar-fill" style="width:'+Math.round(x.total/mx*100)+'%"></div></div></div>';
+  }).join(''):'<div class="nr" style="padding:0 16px">Add apartments to see breakdown</div>';
+  G('recent-list').innerHTML=[].concat(DB.reservations).sort(function(a,b){ return b.createdAt-a.createdAt; }).slice(0,8).map(resCard).join('')||'<div class="empty"><div class="empty-ico">📋</div><div class="empty-t">No reservations yet</div><div class="empty-s">Tap + Add to log your first booking</div></div>';
+}
+function setPeriod(p,btn){ period=p; document.querySelectorAll('.pb').forEach(function(b){ b.classList.remove('active'); }); btn.classList.add('active'); rdash(); }
+
+// ── CALENDAR MONTH ──
+function rcal(){
+  var y=calD.getFullYear(), m=calD.getMonth();
+  G('month-lbl').textContent=new Date(y,m,1).toLocaleString('default',{month:'long',year:'numeric'});
+  var fd=new Date(y,m,1).getDay(), dim=new Date(y,m+1,0).getDate(), ts=dstr(new Date());
+  var total=Math.ceil((fd+dim)/7)*7;
+  var bm={};
+  DB.reservations.forEach(function(r){
+    var d=parseD(r.checkin), end=parseD(r.checkout);
+    while(d<end){
+      var ds=dstr(d), nd=new Date(d); nd.setDate(nd.getDate()+1);
+      if(d.getMonth()===m&&d.getFullYear()===y){
+        if(!bm[ds]) bm[ds]=[];
+        var isS=ds===r.checkin, isE=dstr(nd)===r.checkout||nd>=end, dow=d.getDay();
+        var pos=isS&&isE?'rse':isS?'rs':isE?'re':'rm';
+        if(!isS&&dow===0) pos=isE?'re':'rs';
+        bm[ds].push({pos:pos,guest:r.guest,platform:r.platform,showL:isS||(dow===0&&!isS),id:r.id});
+      }
+      d=nd;
+    }
+  });
+  var h='';
+  for(var i=0;i<total;i++){
+    var dn=i-fd+1, inM=dn>=1&&dn<=dim;
+    var ds=inM?(y+'-'+String(m+1).padStart(2,'0')+'-'+String(dn).padStart(2,'0')):null;
+    h+='<div class="cc'+(inM?'':' om')+(ds===ts?' today':'')+'"'+(ds?' onclick="onCalTap(\''+ds+'\')"':'')+'>'+
+       '<div class="dn">'+(inM?dn:'')+'</div>';
+    if(ds&&bm[ds]) bm[ds].forEach(function(b){
+      var c=platColor(b.platform);
+      h+='<div class="rbar '+b.pos+'" style="background:'+c+'" onclick="event.stopPropagation();openEditRes(\''+b.id+'\')">';
+      if(b.showL) h+='<div class="rlbl">'+b.guest+'</div>';
+      h+='</div>';
+    });
+    h+='</div>';
+  }
+  G('cgrid').innerHTML=h;
+  G('cprev').onclick=function(){ calD=new Date(y,m-1,1); rcal(); };
+  G('cnext').onclick=function(){ calD=new Date(y,m+1,1); rcal(); };
+  var mr=DB.reservations.filter(function(r){
+    var ci=parseD(r.checkin), co=parseD(r.checkout);
+    return(ci.getFullYear()===y&&ci.getMonth()===m)||(co.getFullYear()===y&&co.getMonth()===m);
+  }).sort(function(a,b){ return a.checkin.localeCompare(b.checkin); });
+  G('month-res').innerHTML=mr.length?mr.map(function(r){
+    var a=DB.apartments.find(function(x){ return x.id===r.aptId; });
+    return '<div class="mri" onclick="openEditRes(\''+r.id+'\')"><div class="mri-dot" style="background:'+platColor(r.platform)+'"></div><div style="flex:1"><div class="mri-g">'+r.guest+'</div><div class="mri-d">'+(a?(a.icon||'🏠')+' '+a.name:'—')+' · '+fmtDate(r.checkin)+' → '+fmtDate(r.checkout)+'</div></div><div class="mri-a">'+fmtAmt(r.amount,r.currency||'MAD')+'</div></div>';
+  }).join(''):'<div class="nr">No bookings this month</div>';
+}
+function onCalTap(ds){ openAddRes(ds); }
+
+// ── TIMELINE ──
+function rtl(){
+  var DW=40, now=new Date(), y=now.getFullYear(), m=now.getMonth();
+  var start=new Date(y,m,1), days=[];
+  for(var i=0;i<60;i++){ var d=new Date(start); d.setDate(i+1); days.push(d); }
+  var ts=dstr(new Date());
+  if(!DB.apartments.length){ G('tl-inner').innerHTML='<div class="nr" style="padding:24px 16px">Add apartments to see timeline</div>'; return; }
+  var h='<div class="tl-hrow">';
+  days.forEach(function(d){ var ds=dstr(d),it=ds===ts,we=d.getDay()===0||d.getDay()===6; h+='<div class="tl-dc'+(it?' today':'')+'" style="width:'+DW+'px;'+(we?'opacity:.45':'')+'">'+d.getDate()+'<br><span style="font-size:9px">'+['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]+'</span></div>'; });
+  h+='</div>';
+  DB.apartments.forEach(function(a){
+    h+='<div class="tl-row"><div class="tl-lbl">'+(a.icon||'🏠')+' '+a.name.split('·')[0].trim()+'</div><div class="tl-track" style="position:relative">';
+    days.forEach(function(d){ var ds=dstr(d),it=ds===ts,we=d.getDay()===0||d.getDay()===6; h+='<div class="tl-cell'+(it?' today-col':'')+(we?' we':'')+'" style="width:'+DW+'px"></div>'; });
+    DB.reservations.filter(function(r){ return r.aptId===a.id; }).forEach(function(r){
+      var si=days.findIndex(function(d){ return dstr(d)===r.checkin; });
+      var ei=days.findIndex(function(d){ return dstr(d)===r.checkout; });
+      if(si<0&&ei<=0) return;
+      var s=si<0?0:si, e=ei<0?days.length-1:Math.min(days.length-1,ei-1);
+      if(e<s) return;
+      var left=s*DW+2, width=(e-s+1)*DW-4;
+      h+='<div class="tl-bar" style="left:'+left+'px;width:'+width+'px;background:'+platColor(r.platform)+'" onclick="openEditRes(\''+r.id+'\')"><div class="tl-blbl">'+r.guest+'</div></div>';
+    });
+    h+='</div></div>';
+  });
+  G('tl-inner').innerHTML=h;
+  var tidx=days.findIndex(function(d){ return dstr(d)===ts; });
+  if(tidx>2){ var tw=G('tl-view'); if(tw) setTimeout(function(){ tw.scrollLeft=Math.max(0,(tidx-2)*DW); },50); }
+}
+
+// ── BOOKINGS ──
+function rres(){
+  G('res-filt').innerHTML='<button class="chip '+(resF==='all'?'active':'')+'" onclick="setResF(\'all\')">All</button>'+
+    DB.apartments.map(function(a){ return '<button class="chip '+(resF===a.id?'active':'')+'" onclick="setResF(\''+a.id+'\')">'+(a.icon||'🏠')+' '+a.name+'</button>'; }).join('');
+  var fil=resF==='all'?DB.reservations:DB.reservations.filter(function(r){ return r.aptId===resF; });
+  G('all-res').innerHTML=[].concat(fil).sort(function(a,b){ return b.checkin.localeCompare(a.checkin); }).map(resCard).join('')||'<div class="empty"><div class="empty-ico">📋</div><div class="empty-t">No bookings</div><div class="empty-s">Tap + Add to log a reservation</div></div>';
+}
+function setResF(id){ resF=id; rres(); }
+
+// ── APARTMENTS ──
+function rapts(){
+  G('apt-list').innerHTML=DB.apartments.length?DB.apartments.map(function(a){
+    var cnt=DB.reservations.filter(function(r){ return r.aptId===a.id; }).length;
+    return '<div class="apc" onclick="openEditApt(\''+a.id+'\')"><div class="apico">'+(a.icon||'🏠')+'</div><div style="flex:1"><div class="apn">'+a.name+'</div><div class="apm">'+cnt+' reservation'+(cnt!==1?'s':'')+' · '+(a.rate?fmtAmt(a.rate,a.currency||'MAD')+'/night':'No rate set')+'</div></div><div class="ap-arr">›</div></div>';
+  }).join(''):'<div class="empty"><div class="empty-ico">🏠</div><div class="empty-t">No apartments yet</div><div class="empty-s">Tap the button below to get started</div></div>';
+}
+
+// ── RES CARD ──
+function resCard(r){
+  var a=DB.apartments.find(function(x){ return x.id===r.aptId; });
+  return '<div class="rc" onclick="openEditRes(\''+r.id+'\')"><div><div class="rg">'+r.guest+'</div><div class="ra">'+(a?(a.icon||'🏠')+' '+a.name:r.aptName||'—')+'</div><div class="rd">'+fmtDate(r.checkin)+' → '+fmtDate(r.checkout)+'</div><span class="rp '+platClass(r.platform)+'">'+r.platform+'</span></div><div><div class="rv">'+fmtAmt(r.amount,r.currency||'MAD')+'</div><div class="rn">'+( r.nights||diffDays(r.checkin,r.checkout))+' nights</div></div></div>';
+}
+
+// ── SETTINGS ──
+function updBK(){ var s=G('bk-sum'); if(s) s.textContent=DB.apartments.length+' apartments · '+DB.reservations.length+' reservations'; }
+function doClear(){
+  if(!confirm('Delete ALL data?\nThis cannot be undone!'))return;
+  DB={apartments:[],reservations:[]};
+  saveToFirebase(); rdash(); rapts(); updBK(); showToast('Cleared');
+}
+
+// ── REPORT ──
+function openReportModal(){
+  var el=G('rpt-apt'); el.innerHTML='';
+  if(!DB.apartments.length){ showToast('Add apartments first'); return; }
+  el.innerHTML='<option value="all">All apartments</option>';
+  DB.apartments.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=(a.icon||'🏠')+' '+a.name; el.appendChild(o); });
+  var now=new Date(); G('rpt-month').value=now.getMonth(); G('rpt-year').value=now.getFullYear();
+  openModal('m-report');
+}
+function generateReport(){
+  var aptId=G('rpt-apt').value, month=parseInt(G('rpt-month').value), year=parseInt(G('rpt-year').value);
+  var monthName=new Date(year,month,1).toLocaleString('default',{month:'long'});
+  var apts=aptId==='all'?DB.apartments:DB.apartments.filter(function(a){ return a.id===aptId; });
+  if(!apts.length){ showToast('No apartment found'); return; }
+  var PC={'Airbnb':'#e8475f','Booking.com':'#003580','Direct':'#3d3d3d','Other':'#7c6f5b'};
+  var aptData=apts.map(function(a){
+    var res=DB.reservations.filter(function(r){
+      if(r.aptId!==a.id) return false;
+      var ci=parseD(r.checkin),co=parseD(r.checkout),mS=new Date(year,month,1),mE=new Date(year,month+1,0,23,59,59);
+      return ci<=mE&&co>=mS;
+    }).sort(function(a,b){ return a.checkin.localeCompare(b.checkin); });
+    var totalNights=res.reduce(function(s,r){ return s+(r.nights||diffDays(r.checkin,r.checkout)); },0);
+    var dim=new Date(year,month+1,0).getDate();
+    var occ=Math.min(100,Math.round(totalNights/dim*100));
+    var revenue={}; res.forEach(function(r){ var c=r.currency||'MAD'; revenue[c]=(revenue[c]||0)+r.amount; });
+    return {a:a,res:res,totalNights:totalNights,occ:occ,revenue:revenue};
+  });
+  var body='';
+  aptData.forEach(function(x,idx){
+    var revStr=Object.entries(x.revenue).map(function(e){ return fmtAmt(e[1],e[0]); }).join(' + ')||'0 MAD';
+    var platCount={}; x.res.forEach(function(r){ platCount[r.platform]=(platCount[r.platform]||0)+1; });
+    body+='<div class="apt-block'+(idx>0?' page-break':'')+'"><div class="apt-header"><div class="apt-icon">'+(x.a.icon||'🏠')+'</div><div><div class="apt-name">'+x.a.name+'</div><div class="apt-sub">'+monthName+' '+year+'</div></div></div>'+
+    '<div class="kpis"><div class="kpi"><div class="kpi-val">'+revStr+'</div><div class="kpi-lbl">Revenue</div></div><div class="kpi"><div class="kpi-val">'+x.res.length+'</div><div class="kpi-lbl">Reservations</div></div><div class="kpi"><div class="kpi-val">'+x.totalNights+'</div><div class="kpi-lbl">Nights</div></div><div class="kpi"><div class="kpi-val">'+x.occ+'%</div><div class="kpi-lbl">Occupancy</div></div></div>'+
+    (x.res.length?'<table><thead><tr><th>Guest</th><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Platform</th><th>Revenue</th></tr></thead><tbody>'+
+    x.res.map(function(r){ return '<tr><td><strong>'+r.guest+'</strong></td><td>'+fmtDate(r.checkin)+'</td><td>'+fmtDate(r.checkout)+'</td><td style="text-align:center">'+(r.nights||diffDays(r.checkin,r.checkout))+'</td><td><span style="background:'+(PC[r.platform]||PC['Other'])+'22;color:'+(PC[r.platform]||PC['Other'])+';border:1px solid '+(PC[r.platform]||PC['Other'])+'44;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700">'+r.platform+'</span></td><td style="text-align:right;font-weight:700">'+fmtAmt(r.amount,r.currency||'MAD')+'</td></tr>'+(r.notes?'<tr><td colspan="6" style="padding:2px 10px 8px;color:#888;font-size:12px">📝 '+r.notes+'</td></tr>':''); }).join('')+
+    '</tbody><tfoot><tr><td colspan="3"><strong>Total</strong></td><td style="text-align:center"><strong>'+x.totalNights+'</strong></td><td></td><td style="text-align:right"><strong>'+revStr+'</strong></td></tr></tfoot></table>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'+Object.entries(platCount).map(function(e){ return '<div style="padding:4px 12px;border-radius:6px;font-size:11px;font-weight:700;background:'+(PC[e[0]]||PC['Other'])+'18;color:'+(PC[e[0]]||PC['Other'])+';border:1px solid '+(PC[e[0]]||PC['Other'])+'33">'+e[0]+': '+e[1]+'</div>'; }).join('')+'</div>'
+    :'<div style="text-align:center;padding:32px;color:#aaa;background:#fafaf8;border-radius:10px">No reservations this month</div>')+'</div>';
+  });
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Hostly Report</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,sans-serif;font-size:13px;color:#1a1a1a;padding:32px}.apt-block{margin-bottom:40px}.page-break{page-break-before:always;padding-top:32px}.apt-header{display:flex;align-items:center;gap:14px;margin-bottom:20px}.apt-icon{font-size:28px;width:48px;height:48px;background:#f5f5f3;border-radius:12px;display:flex;align-items:center;justify-content:center}.apt-name{font-size:20px;font-weight:800}.apt-sub{font-size:13px;color:#888;margin-top:2px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.kpi{background:#f7f7f5;border-radius:10px;padding:14px}.kpi-val{font-size:20px;font-weight:800}.kpi-lbl{font-size:11px;color:#888;margin-top:3px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}table{width:100%;border-collapse:collapse;margin-bottom:12px}thead tr{border-bottom:2px solid #1a1a1a}th{padding:8px 10px;font-weight:700;font-size:11px;text-transform:uppercase;color:#888;text-align:left}td{padding:9px 10px;border-bottom:1px solid #efefed}tfoot tr{border-top:2px solid #1a1a1a}tfoot td{padding:10px}@media print{@page{margin:1.5cm;size:A4}}</style></head><body>'+
+  '<div style="display:flex;justify-content:space-between;margin-bottom:32px;padding-bottom:20px;border-bottom:2px solid #1a1a1a"><div><div style="font-size:26px;font-weight:800">hostly</div><div style="font-size:14px;color:#888;margin-top:4px">Monthly Report — '+monthName+' '+year+'</div></div><div style="text-align:right;font-size:12px;color:#888">'+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'</div></div>'+
+  body+'<div style="margin-top:40px;padding-top:16px;border-top:1px solid #efefed;text-align:center;font-size:11px;color:#bbb">Generated by Hostly</div></body></html>';
+  var w=window.open('','_blank');
+  if(!w){ showToast('Allow popups to generate PDF'); return; }
+  w.document.write(html); w.document.close();
+  w.onload=function(){ setTimeout(function(){ w.print(); },400); };
+  closeModal('m-report'); showToast('Report ready — save as PDF ✓');
+}
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
